@@ -1,0 +1,9 @@
+name = speakingMouse
+summary = "Говорящая мышь 5.0 (Speaking Mouse)"
+description = """speaking mouse for home"""
+author = "Beka Gozalishvili <beqaprogger@gmail.com>"
+version = @VERSION@
+url = None
+docFileName = None
+minimumNVDAVersion = 2026.1.0
+lastTestedNVDAVersion = 2027.1.0

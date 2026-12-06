@@ -1,0 +1,25 @@
+language = "C"
+include_guard = "SPM_H"
+cpp_compat = true
+usize_is_size_t = true
+sys_includes = ["stddef.h", "stdint.h"]
+no_includes = true
+style = "both"
+
+[export]
+include = ["SpmSettingInfo", "SpmEvent"]
+
+[export.rename]
+"SpmEngine" = "spm_engine"
+"SpmSettings" = "spm_settings"
+"SpmUtterance" = "spm_utterance"
+"SpmDictionary" = "spm_dictionary"
+"SpmStream" = "spm_stream"
+"SpmSettingInfo" = "spm_setting_info"
+"SpmEvent" = "spm_event"
+"SpmAudioCallback" = "spm_audio_cb"
+"SpmMarkCallback" = "spm_mark_cb"
+"SpmLogCallback" = "spm_log_cb"
+
+[fn]
+sort_by = "None"

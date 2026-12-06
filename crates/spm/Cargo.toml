@@ -1,0 +1,25 @@
+[package]
+name = "spm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+caseless = "0.2"
+log = { version = "0.4", default-features = false }
+thiserror = { version = "2", default-features = false }
+unicode-normalization = { version = "0.1", default-features = false, features = ["std"] }
+unicode-properties = { version = "0.1", default-features = false, features = ["general-category"] }
+
+[dev-dependencies]
+spm-testing = { path = "../spm-testing" }
+
+[features]
+default = ["builtin"]
+builtin = []
+dictor = []
+embedded-pack = []
+
+[lints]
+workspace = true

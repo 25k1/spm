@@ -1,0 +1,15 @@
+[build-system]
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
+
+[project]
+name = "spm"
+dynamic = ["version"]
+description = "Speaking Mouse 5.0 voices: the Rust engine for Python, with the voice data built in"
+readme = "README.md"
+requires-python = ">=3.10"
+classifiers = ["Programming Language :: Rust", "Programming Language :: Python :: Implementation :: CPython"]
+
+[tool.maturin]
+features = ["embedded-pack"]
+module-name = "spm"

@@ -1,0 +1,23 @@
+[package]
+name = "spm-android"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "spmandroid"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+spm.workspace = true
+jni = { version = "0.22", default-features = false }
+
+[features]
+dictor = ["spm/dictor"]
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+spm-testing = { path = "../spm-testing" }

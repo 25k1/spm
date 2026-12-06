@@ -1,0 +1,22 @@
+[package]
+name = "spm-py"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "spm"
+crate-type = ["cdylib"]
+
+[dependencies]
+engine = { package = "spm", path = "../spm" }
+log = { version = "0.4", default-features = false, features = ["std"] }
+pyo3 = { version = "0.30", default-features = false, features = ["macros", "abi3-py310", "generate-import-lib"] }
+
+[features]
+dictor = ["engine/dictor"]
+embedded-pack = ["engine/embedded-pack"]
+
+[lints]
+workspace = true

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Speaking Mouse 5.0</string>
+    <string name="settings_title">Speaking Mouse 5.0 settings</string>
+    <string name="sample_text" translatable="false">Привет! Я говорю голосами Говорящей мыши.</string>
+    <string name="version">Engine version %1$s</string>
+    <string name="voice">Voice</string>
+    <string name="listen">Listen</string>
+    <string name="preview">Text to listen to</string>
+    <string name="settings">Settings</string>
+    <string name="voice_own">The voice\'s own</string>
+    <string name="decrease_named">Decrease %1$s</string>
+    <string name="increase_named">Increase %1$s</string>
+    <string name="problem">Problem</string>
+    <string name="restore_defaults">Restore defaults</string>
+    <string name="defaults_restored">The settings are back to their defaults.</string>
+    <string name="dictionaries">User dictionaries</string>
+    <string name="dictionaries_summary">Each line of a dictionary is word=replacement, or re:pattern=replacement for a regular expression. The files are UTF-8 text.</string>
+    <string name="no_dictionaries">No dictionaries imported.</string>
+    <string name="import_dictionary">Import a dictionary</string>
+    <plurals name="entries">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
+    <string name="remove">Remove</string>
+    <string name="remove_named">Remove %1$s</string>
+    <string name="removed">Removed %1$s.</string>
+    <string name="imported">Imported %1$s: %2$s.</string>
+    <string name="cannot_read">Cannot read %1$s, or it is larger than 4 MB.</string>
+    <string name="invalid_dictionary">%1$s is not a valid dictionary: %2$s</string>
+    <string name="setting_rate">Rate at normal speed</string>
+    <string name="setting_timbre">Timbre</string>
+    <string name="setting_melody">Intonation</string>
+    <string name="setting_volume">Volume</string>
+    <string name="setting_pauses">Pauses</string>
+    <string name="setting_stress">Stress dictionary</string>
+    <string name="setting_trim">Trim silence</string>
+    <string name="setting_trim_threshold">Silence threshold</string>
+    <string name="setting_trim_silence">Silence kept, ms</string>
+    <string name="setting_numbers">Numbers as words</string>
+    <string name="setting_latin">Latin words as written</string>
+    <string name="setting_markup">Read brackets</string>
+    <string name="setting_fresh">Independent utterances</string>
+    <string name="setting_dictionary">Use user dictionaries</string>
+    <string name="summary_rate">The rate when Android asks for normal speed; faster or slower speech rates are measured from it.</string>
+    <string name="summary_timbre">Timbre level, 0 to 9.</string>
+    <string name="summary_melody">Intonation level of the built-in voices.</string>
+    <string name="summary_volume">Volume in percent.</string>
+    <string name="summary_pauses">Length of the pauses after punctuation, in percent of the voice\'s own.</string>
+    <string name="summary_stress">Place word stress with the stress dictionary before speaking.</string>
+    <string name="summary_trim">Trim the silence before and after the speech.</string>
+    <string name="summary_trim_threshold">Samples quieter than this count as silence.</string>
+    <string name="summary_trim_silence">Milliseconds of silence kept before and after the speech.</string>
+    <string name="summary_numbers">Read numbers as words; off reads them digit by digit.</string>
+    <string name="summary_latin">Read words in Latin letters as written; off spells them letter by letter.</string>
+    <string name="summary_markup">Read { } &lt; &gt; by name.</string>
+    <string name="summary_fresh">Speak every utterance from the state of a new engine, so it does not depend on the previous one.</string>
+    <string name="summary_dictionary">Apply the imported user dictionaries.</string>
+</resources>

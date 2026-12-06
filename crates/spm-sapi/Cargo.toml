@@ -1,0 +1,31 @@
+[package]
+name = "spm-sapi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "spmsapi"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+spm = { workspace = true, features = ["embedded-pack"] }
+spm-driver = { path = "../spm-driver" }
+log = { version = "0.4", default-features = false, features = ["std"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.101", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_Media_Speech", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_Security"] }
+windows-core = "0.101"
+
+[dev-dependencies]
+spm-testing = { path = "../spm-testing" }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "0.101", features = ["Win32_System_Com_StructuredStorage"] }
+
+[features]
+dictor = ["spm/dictor"]
+
+[lints]
+workspace = true

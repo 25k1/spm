@@ -1,0 +1,5 @@
+[alias]
+xtask = "run --quiet --package xtask --"
+
+[env]
+PYO3_BUILD_EXTENSION_MODULE = "1"

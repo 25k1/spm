@@ -1,0 +1,33 @@
+[package]
+name = "spm-tools"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "spm-say"
+path = "src/bin/say.rs"
+
+[[bin]]
+name = "spm-unpack"
+path = "src/bin/unpack.rs"
+
+[[bin]]
+name = "spm-bench"
+path = "src/bin/bench.rs"
+
+[lib]
+name = "spm_tools"
+path = "src/lib.rs"
+
+[dependencies]
+spm.workspace = true
+clap = { version = "4", default-features = false, features = ["std", "help", "usage", "error-context", "derive"] }
+log = { version = "0.4", default-features = false, features = ["std"] }
+
+[features]
+dictor = ["spm/dictor"]
+
+[lints]
+workspace = true

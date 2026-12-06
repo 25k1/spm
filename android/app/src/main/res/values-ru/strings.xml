@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Говорящая мышь 5.0</string>
+    <string name="settings_title">Настройки Говорящей мыши 5.0</string>
+    <string name="version">Версия движка %1$s</string>
+    <string name="voice">Голос</string>
+    <string name="listen">Прослушать</string>
+    <string name="preview">Текст для прослушивания</string>
+    <string name="settings">Настройки</string>
+    <string name="voice_own">Как у голоса</string>
+    <string name="decrease_named">Уменьшить: %1$s</string>
+    <string name="increase_named">Увеличить: %1$s</string>
+    <string name="problem">Ошибка</string>
+    <string name="restore_defaults">Восстановить значения по умолчанию</string>
+    <string name="defaults_restored">Настройки возвращены к значениям по умолчанию.</string>
+    <string name="dictionaries">Пользовательские словари</string>
+    <string name="dictionaries_summary">Каждая строка словаря — слово=замена или re:шаблон=замена для регулярного выражения. Файлы — текст в UTF-8.</string>
+    <string name="no_dictionaries">Словари не импортированы.</string>
+    <string name="import_dictionary">Импортировать словарь</string>
+    <plurals name="entries">
+        <item quantity="one">%d запись</item>
+        <item quantity="few">%d записи</item>
+        <item quantity="many">%d записей</item>
+        <item quantity="other">%d записи</item>
+    </plurals>
+    <string name="remove">Удалить</string>
+    <string name="remove_named">Удалить %1$s</string>
+    <string name="removed">%1$s удалён.</string>
+    <string name="imported">%1$s импортирован: %2$s.</string>
+    <string name="cannot_read">Не удаётся прочитать %1$s, или он больше 4 МБ.</string>
+    <string name="invalid_dictionary">%1$s — неверный словарь: %2$s</string>
+    <string name="setting_rate">Скорость при обычном темпе</string>
+    <string name="setting_timbre">Тембр</string>
+    <string name="setting_melody">Интонация</string>
+    <string name="setting_volume">Громкость</string>
+    <string name="setting_pauses">Паузы</string>
+    <string name="setting_stress">Словарь ударений</string>
+    <string name="setting_trim">Обрезать тишину</string>
+    <string name="setting_trim_threshold">Порог тишины</string>
+    <string name="setting_trim_silence">Оставлять тишины, мс</string>
+    <string name="setting_numbers">Числа словами</string>
+    <string name="setting_latin">Латиница как пишется</string>
+    <string name="setting_markup">Читать скобки</string>
+    <string name="setting_fresh">Независимые фразы</string>
+    <string name="setting_dictionary">Пользовательские словари</string>
+    <string name="summary_rate">Скорость, когда Android просит обычный темп; более быстрый и медленный темп отсчитываются от неё.</string>
+    <string name="summary_timbre">Уровень тембра, от 0 до 9.</string>
+    <string name="summary_melody">Уровень интонации встроенных голосов.</string>
+    <string name="summary_volume">Громкость в процентах.</string>
+    <string name="summary_pauses">Длина пауз после знаков препинания, в процентах от собственных пауз голоса.</string>
+    <string name="summary_stress">Расставлять ударения по словарю перед чтением.</string>
+    <string name="summary_trim">Обрезать тишину до и после речи.</string>
+    <string name="summary_trim_threshold">Отсчёты тише этого считаются тишиной.</string>
+    <string name="summary_trim_silence">Сколько миллисекунд тишины оставлять до и после речи.</string>
+    <string name="summary_numbers">Читать числа словами; выключено — по цифрам.</string>
+    <string name="summary_latin">Читать слова латиницей как пишутся; выключено — по буквам.</string>
+    <string name="summary_markup">Называть символы { } &lt; &gt;.</string>
+    <string name="summary_fresh">Читать каждую фразу с состояния нового движка, независимо от предыдущей.</string>
+    <string name="summary_dictionary">Применять импортированные пользовательские словари.</string>
+</resources>

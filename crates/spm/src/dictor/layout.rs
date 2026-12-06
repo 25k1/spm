@@ -1,0 +1,70 @@
+#[derive(Debug, Clone, Copy)]
+pub(super) struct WordList {
+    pub(super) count: u16,
+    pub(super) entries: u16,
+}
+
+pub(super) const FIXED_RECORDS: u16 = 0x70;
+pub(super) const FIXED_RECORD_COUNT: i32 = 0x95;
+pub(super) const REDUCIBLE_VOWELS: u16 = 0x806;
+pub(super) const LOWER_LETTERS: u16 = 0x80e;
+pub(super) const VOWEL_LETTERS: u16 = 0x812;
+pub(super) const UPPER_LETTERS: u16 = 0x816;
+pub(super) const SPELLED_LETTERS: u16 = 0x81a;
+pub(super) const WORD_VOWELS: u16 = 0xacc;
+pub(super) const HARD_FINALS: u16 = 0xad7;
+pub(super) const VOICELESS_PAIRS: u16 = 0xaec;
+pub(super) const VOICED_PAIRS: u16 = 0xaf6;
+pub(super) const IOTATED_VOWELS: u16 = 0xb00;
+pub(super) const PLUS_WORD: u16 = 0xb08;
+pub(super) const EQUALS_WORD: u16 = 0xb0c;
+pub(super) const PREPOSITIONS: u16 = 0xb10;
+pub(super) const PREPOSITION_COUNT: i32 = 0x27;
+pub(super) const FIRST_SINGLE_LETTER_PREPOSITION: i32 = 0x23;
+pub(super) const HARD_SIGN_PREPOSITIONS: u16 = 0xbac;
+pub(super) const HARD_SIGN_PREPOSITION_COUNT: i32 = 0x12;
+pub(super) const PARTICLES: u16 = 0xbd0;
+pub(super) const PARTICLE_COUNT: i32 = 0x18;
+pub(super) const ENCLITICS: u16 = 0xc30;
+pub(super) const ENCLITIC_COUNT: i32 = 6;
+pub(super) const CAPITAL_NAMES: u16 = 0xc48;
+pub(super) const LETTER_NAMES: u16 = 0xccc;
+pub(super) const HYPHEN_SUFFIXES: u16 = 0xd50;
+pub(super) const HYPHEN_SUFFIX_COUNT: i32 = 9;
+pub(super) const FOREIGN_WORDS: u16 = 0xd74;
+pub(super) const FOREIGN_WORD_OFFSETS: u16 = 0xeac;
+pub(super) const FOREIGN_WORD_COUNT: i32 = 9;
+pub(super) const QUESTION_WORDS: u16 = 0xda0;
+pub(super) const QUESTION_WORD_COUNT: i32 = 0x43;
+pub(super) const GOD: u16 = 0x13fd;
+pub(super) const SPACE: u16 = 0x1401;
+pub(super) const EQUALS_PADDING: u16 = 0x1403;
+pub(super) const PLUS_PADDING: u16 = 0x140b;
+pub(super) const HYPHEN: u16 = 0x1414;
+pub(super) const SECOND_HYPHEN: u16 = 0x1416;
+pub(super) const EMPHASIS: u16 = 0x1418;
+pub(super) const WORD_START: u16 = 0x141a;
+pub(super) const ANSWER_A: u16 = 0x141c;
+pub(super) const ANSWER_A_STRESSED: u16 = 0x141e;
+pub(super) const EMPHASIS_MARK: u16 = 0x1421;
+pub(super) const LI: u16 = 0x1423;
+pub(super) const EMPHASIS_IN_WORD: u16 = 0x1427;
+pub(super) const STRESS_IN_SUFFIX: u16 = 0x1429;
+pub(super) const ENCLITIC_END: u16 = 0x142b;
+pub(super) const VIT: u16 = 0x142e;
+pub(super) const MNOY: u16 = 0x1434;
+pub(super) const MNOYU: u16 = 0x143a;
+pub(super) const HARD_SIGN: u16 = 0x1440;
+pub(super) const STRESS: u16 = 0x1442;
+pub(super) const JOINED_STRESS: u16 = 0x1444;
+pub(super) const PADDING_STAR: u16 = 0x1446;
+pub(super) const PARTICLE_END: u16 = 0x1448;
+pub(super) const VIT_WORD: u16 = 0x144a;
+pub(super) const NI_END: u16 = 0x1452;
+pub(super) const NI_WORD: u16 = 0x1455;
+pub(super) const NU_END: u16 = 0x145b;
+pub(super) const NU_WORD: u16 = 0x145e;
+pub(super) const PARTICLE_STRESS: u16 = 0x1464;
+pub(super) const WORD_STRESS: u16 = 0x1466;
+pub(super) const WORD_END: u16 = 0x3b46;
+pub(super) const PHRASE_INPUT: u16 = 0xdbab;

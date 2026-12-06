@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speaking Mouse 5.0 voices</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+<h1>Speaking Mouse 5.0 voices</h1>
+<p>«Говорящая мышь 5.0» in the browser: the engine runs as WebAssembly in a worker and streams to an audio worklet.</p>
+<form id="form">
+<label for="text">Text</label>
+<textarea id="text" rows="6" lang="ru">Привет! Я говорю прямо в браузере. Сегодня 7 декабря, на улице минус 5 градусов.</textarea>
+<div class="row">
+<label><input type="checkbox" id="ssml"> SSML</label>
+<label for="voice">Voice</label>
+<select id="voice" disabled></select>
+</div>
+<div class="row">
+<button type="submit" id="speak" disabled>Speak</button>
+<button type="button" id="stop" disabled>Stop</button>
+<button type="button" id="save" disabled>Save WAV</button>
+<a id="download" hidden download="speech.wav">Download speech.wav</a>
+</div>
+<details>
+<summary>Settings</summary>
+<div id="settings"></div>
+<button type="button" id="defaults">Restore defaults</button>
+</details>
+</form>
+<p id="status" role="status" aria-live="polite">Loading the voices…</p>
+<p id="marks" aria-live="polite"></p>
+</main>
+</body>
+</html>

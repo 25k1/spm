@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - run: npm install --global binaryen@132
+      - run: cargo xtask ci
+      - run: sudo apt-get update && sudo apt-get install --yes speech-dispatcher python3-speechd pulseaudio pulseaudio-utils
+      - run: cargo xtask speechd
+      - run: pipx install maturin
+      - run: cargo xtask wheel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-linux
+          path: target/wheels/host/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: speechd-module
+          path: target/release/sd_spm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm-demo
+          path: target/wasm/site
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" "ndk;30.0.16248370"
+      - run: echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+      - run: cargo install cargo-ndk --version 4.1.2 --locked
+      - run: cargo xtask android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: cargo xtask windows-test
+      - run: cargo xtask addon
+      - uses: actions/cache@v4
+        with:
+          path: target/tools/inno-7.1.1
+          key: inno-7.1.1
+      - run: cargo xtask jaws-installer
+      - run: cargo xtask sapi-installer
+      - run: pip install maturin
+      - run: cargo xtask wheel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nvda-addon
+          path: target/*.nvda-addon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-windows
+          path: target/wheels/host/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jaws-driver
+          path: |
+            target/jaws/*.exe
+            target/jaws/x64/spm.jls
+            target/jaws/arm64/spm.jls
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sapi-voices
+          path: |
+            target/sapi/*.exe
+            target/sapi/x64/spmsapi.dll
+            target/sapi/x86/spmsapi.dll
+            target/sapi/arm64/spmsapi.dll

@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = ["crates/spm", "crates/spm-capi", "crates/spm-tools", "crates/spm-py", "crates/spm-wasm", "crates/spm-android", "crates/spm-speechd", "crates/spm-jaws", "crates/spm-testing", "crates/spm-driver", "crates/spm-sapi", "xtask"]
+default-members = ["crates/spm", "crates/spm-capi", "crates/spm-tools", "xtask"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.1"
+publish = false
+
+[workspace.dependencies]
+spm = { path = "crates/spm" }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+
+[profile.test]
+opt-level = 3
+
+[profile.bench]
+strip = false
+debug = "line-tables-only"
+
+[profile.wasm]
+inherits = "release"
+strip = false

@@ -1,0 +1,27 @@
+[package]
+name = "spm-speechd"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "sd_spm"
+path = "src/main.rs"
+
+[lib]
+name = "spm_speechd"
+path = "src/lib.rs"
+
+[dependencies]
+spm = { workspace = true, features = ["embedded-pack"] }
+log = { version = "0.4", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+spm-testing = { path = "../spm-testing" }
+
+[features]
+dictor = ["spm/dictor"]
+
+[lints]
+workspace = true

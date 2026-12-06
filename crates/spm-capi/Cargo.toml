@@ -1,0 +1,21 @@
+[package]
+name = "spm-capi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "spmvoice"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+spm.workspace = true
+log = { version = "0.4", default-features = false, features = ["std"] }
+
+[features]
+dictor = ["spm/dictor"]
+embedded-pack = ["spm/embedded-pack"]
+
+[lints]
+workspace = true
