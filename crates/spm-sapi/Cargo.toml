@@ -22,7 +22,7 @@ windows-core = "0.101"
 spm-testing = { path = "../spm-testing" }
 
 [target.'cfg(windows)'.dev-dependencies]
-windows = { version = "0.101", features = ["Win32_System_Com_StructuredStorage"] }
+windows = { version = "0.101", features = ["Win32_System_Com_StructuredStorage", "Win32_System_Threading"] }
 
 [features]
 dictor = ["spm/dictor"]

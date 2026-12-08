@@ -3,17 +3,19 @@
 
 use std::path::PathBuf;
 
-use spmsapi::registry::{Scope, register, unregister};
-use windows::Win32::Foundation::HGLOBAL;
+use spmsapi::registry::{Scope, VOICES, register, unregister};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HGLOBAL};
 use windows::Win32::Media::Audio::{WAVE_FORMAT_PCM, WAVEFORMATEX};
 use windows::Win32::Media::Speech::{
     IEnumSpObjectTokens, ISpObjectToken, ISpObjectTokenCategory, ISpStream, ISpVoice, SPEI_END_INPUT_STREAM, SPEI_RESERVED1, SPEI_RESERVED2,
     SPEI_SENTENCE_BOUNDARY, SPEI_TTS_BOOKMARK, SPEI_WORD_BOUNDARY, SPET_LPARAM_IS_STRING, SPEVENT, SPEVENTENUM, SPF_ASYNC, SPF_IS_NOT_XML, SPF_IS_XML,
     SPF_PURGEBEFORESPEAK, SpObjectTokenCategory, SpStream, SpVoice,
 };
+use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
 use windows::Win32::System::Com::StructuredStorage::CreateStreamOnHGlobal;
 use windows::Win32::System::Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, IStream, STREAM_SEEK_SET};
-use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RegDeleteTreeW};
+use windows::Win32::System::Registry::{HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, RegCloseKey, RegDeleteTreeW, RegOpenKeyExW};
+use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows_core::{GUID, HSTRING, PCWSTR, PWSTR};
 
 const ROOT: &str = "Software\\SpeakingMouseTest";
@@ -31,12 +33,44 @@ fn library() -> PathBuf {
     dll
 }
 
-struct Registered(PathBuf);
+fn elevated() -> bool {
+    let mut token = HANDLE::default();
+    unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &raw mut token) }.unwrap();
+    let mut elevation = TOKEN_ELEVATION::default();
+    let mut length = 0;
+    let size = u32::try_from(size_of::<TOKEN_ELEVATION>()).unwrap();
+    let asked = unsafe { GetTokenInformation(token, TokenElevation, Some((&raw mut elevation).cast()), size, &raw mut length) };
+    drop(unsafe { CloseHandle(token) });
+    asked.unwrap();
+    elevation.TokenIsElevated != 0
+}
+
+fn scope() -> Scope {
+    if !elevated() {
+        return Scope::User;
+    }
+    let installed = format!("{VOICES}\\TokenEnums\\{}", spmsapi::voices::ENUMERATOR);
+    let mut key = HKEY::default();
+    if unsafe { RegOpenKeyExW(HKEY_LOCAL_MACHINE, &HSTRING::from(&installed), None, KEY_READ, &raw mut key) }.is_ok() {
+        assert!(unsafe { RegCloseKey(key) }.is_ok());
+        panic!("the Speaking Mouse SAPI 5 voices are installed for this machine; run the tests without administrator rights");
+    }
+    Scope::Machine
+}
+
+fn hive(scope: Scope) -> HKEY {
+    match scope {
+        Scope::Machine => HKEY_LOCAL_MACHINE,
+        Scope::User => HKEY_CURRENT_USER,
+    }
+}
+
+struct Registered(PathBuf, Scope);
 
 impl Drop for Registered {
     fn drop(&mut self) {
-        unregister(Scope::User, CATEGORY).unwrap();
-        assert!(unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(ROOT)) }.is_ok());
+        unregister(self.1, CATEGORY).unwrap();
+        assert!(unsafe { RegDeleteTreeW(hive(self.1), &HSTRING::from(ROOT)) }.is_ok());
         drop(std::fs::remove_dir_all(&self.0));
     }
 }
@@ -47,9 +81,9 @@ fn string(value: PWSTR) -> String {
     text
 }
 
-fn voices() -> Vec<ISpObjectToken> {
+fn voices(scope: Scope) -> Vec<ISpObjectToken> {
     let category: ISpObjectTokenCategory = unsafe { CoCreateInstance(&SpObjectTokenCategory, None, CLSCTX_ALL) }.unwrap();
-    unsafe { category.SetId(&HSTRING::from(Scope::User.category_id(CATEGORY)), false) }.unwrap();
+    unsafe { category.SetId(&HSTRING::from(scope.category_id(CATEGORY)), false) }.unwrap();
     let tokens: IEnumSpObjectTokens = unsafe { category.EnumTokens(PCWSTR::null(), PCWSTR::null()) }.unwrap();
     let mut count = 0;
     unsafe { tokens.GetCount(&raw mut count) }.unwrap();
@@ -154,9 +188,10 @@ fn token(voices: &[ISpObjectToken], key: &str) -> ISpObjectToken {
 fn speaking_through_sapi() {
     unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.unwrap();
     let dll = library();
-    register(Scope::User, CATEGORY, &dll).unwrap();
-    let _registered = Registered(dll.parent().unwrap().to_owned());
-    let voices = voices();
+    let scope = scope();
+    register(scope, CATEGORY, &dll).unwrap();
+    let _registered = Registered(dll.parent().unwrap().to_owned(), scope);
+    let voices = voices(scope);
     let names: Vec<String> = voices.iter().map(name).collect();
     assert_eq!(names.len(), if spm::Voice::Dictor.is_built() { 11 } else { 10 }, "{names:?}");
     assert!(names.iter().all(|n| n.starts_with("Speaking Mouse ")), "{names:?}");
