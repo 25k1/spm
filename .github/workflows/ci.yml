@@ -2,6 +2,8 @@ name: CI
 
 on:
   push:
+    branches: ["**"]
+    tags: ["v*"]
   pull_request:
 
 permissions:
@@ -9,90 +11,152 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/rust
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@0.2.130
+      - run: npm install --global binaryen@132
+      - run: cargo xtask ci
+      - run: mkdir dist && cd target/wasm/site && zip -qr "$GITHUB_WORKSPACE/dist/speakingMouse-web-v$VERSION.zip" .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-web
+          path: dist
+
   linux:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-      - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
-      - run: npm install --global binaryen@132
-      - run: cargo xtask ci
+      - uses: ./.github/actions/rust
       - run: sudo apt-get update && sudo apt-get install --yes speech-dispatcher python3-speechd pulseaudio pulseaudio-utils
       - run: cargo xtask speechd
       - run: pipx install maturin
       - run: cargo xtask wheel
+      - run: |
+          mkdir dist
+          cp target/wheels/host/*.whl dist/
+          tar -czf "dist/speakingMouse-speechd-v$VERSION-linux-x86_64.tar.gz" -C target/release sd_spm
       - uses: actions/upload-artifact@v7
         with:
-          name: wheel-linux
-          path: target/wheels/host/*.whl
-      - uses: actions/upload-artifact@v7
-        with:
-          name: speechd-module
-          path: target/release/sd_spm
-      - uses: actions/upload-artifact@v7
-        with:
-          name: wasm-demo
-          path: target/wasm/site
+          name: dist-linux
+          path: dist
 
   android:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/rust
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
-      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" "ndk;30.0.16248370"
-      - run: echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
-      - run: cargo install cargo-ndk --version 4.1.2 --locked
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk@4.1.2
+      - run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" "ndk;30.0.16248370" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+      - name: Release signing key
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          KEYSTORE: ${{ secrets.SPM_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SPM_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SPM_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SPM_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning::No SPM_KEYSTORE_BASE64 secret: the APK is signed with the debug key"
+            exit 0
+          fi
+          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          {
+            echo "SPM_KEYSTORE=$RUNNER_TEMP/release.jks"
+            echo "SPM_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "SPM_KEY_ALIAS=$KEY_ALIAS"
+            echo "SPM_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
       - run: cargo xtask android
+      - run: mkdir dist && cp android/app/build/outputs/apk/release/app-release.apk "dist/speakingMouse-android-v$VERSION.apk"
       - uses: actions/upload-artifact@v7
         with:
-          name: android-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: dist-android
+          path: dist
+
+  windows-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/rust
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: cargo xtask windows-test
 
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/rust
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: cargo xtask windows-test
-      - run: cargo xtask addon
       - uses: actions/cache@v6
         with:
           path: target/tools/inno-7.1.1
           key: inno-7.1.1
+      - run: pip install maturin
+      - run: cargo xtask addon
       - run: cargo xtask jaws-installer
       - run: cargo xtask sapi-installer
-      - run: pip install maturin
       - run: cargo xtask wheel
+      - run: mkdir dist && cp target/*.nvda-addon target/jaws/*.exe target/sapi/*.exe target/wheels/host/*.whl dist/
       - uses: actions/upload-artifact@v7
         with:
-          name: nvda-addon
-          path: target/*.nvda-addon
+          name: dist-windows
+          path: dist
       - uses: actions/upload-artifact@v7
         with:
-          name: wheel-windows
-          path: target/wheels/host/*.whl
-      - uses: actions/upload-artifact@v7
-        with:
-          name: jaws-driver
+          name: drivers
           path: |
-            target/jaws/*.exe
-            target/jaws/x64/spm.jls
-            target/jaws/arm64/spm.jls
-      - uses: actions/upload-artifact@v7
+            target/jaws/*/spm.jls
+            target/sapi/*/spmsapi.dll
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [check, linux, android, windows-test, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
         with:
-          name: sapi-voices
-          path: |
-            target/sapi/*.exe
-            target/sapi/x64/spmsapi.dll
-            target/sapi/x86/spmsapi.dll
-            target/sapi/arm64/spmsapi.dll
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - run: |
+          if [ ! -e "dist/speakingMouse-android-$GITHUB_REF_NAME.apk" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match the version in Cargo.toml"
+            exit 1
+          fi
+          ls -l dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Speaking Mouse ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag

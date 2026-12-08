@@ -17,6 +17,10 @@ pub(crate) struct Target<'a> {
 
 pub(crate) fn tests(target: &Target<'_>, tests: &[&str]) -> Result<(), String> {
     for test in tests {
+        if *test == "docs" && !root().join("docs/settings.md").is_file() {
+            println!("python test_docs: left out, there is no docs/settings.md");
+            continue;
+        }
         let (program, args) = target.interpreter.split_first().ok_or("no Python interpreter")?;
         let mut command = Command::new(program);
         command.args(args).arg("-I").arg(format!("python/tests/test_{test}.py")).current_dir(root());

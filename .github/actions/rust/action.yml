@@ -1,0 +1,12 @@
+name: Rust
+description: Installs the pinned toolchain, restores the Rust build cache and sets VERSION to the workspace version
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        rustup toolchain install
+        echo "VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)" >> "$GITHUB_ENV"
+    - uses: Swatinem/rust-cache@v2
+      with:
+        save-if: ${{ github.ref == 'refs/heads/master' }}
