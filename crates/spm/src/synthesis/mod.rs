@@ -1,5 +1,6 @@
 pub(crate) mod levels;
 pub(crate) mod rate;
+#[cfg(feature = "builtin")]
 pub(crate) mod records;
 
 use crate::audio::output::Output;

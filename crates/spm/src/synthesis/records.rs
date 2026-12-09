@@ -1,11 +1,10 @@
 use crate::bytes::ByteReader;
 use crate::error::DataError;
 
-pub(crate) use crate::pack_format::VOICE_RECORDS;
+pub(crate) const VOICE_RECORDS: &str = "builtin.voices";
 pub(crate) const BUILTIN_VOICES: usize = 10;
 
 #[derive(Debug, Clone, Copy, Default)]
-#[cfg_attr(not(feature = "builtin"), expect(dead_code))]
 pub(crate) struct VoiceRecord {
     pub(crate) persona: u8,
     pub(crate) timbre: u8,

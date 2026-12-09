@@ -9,8 +9,8 @@ const WORK_SIZE: i32 = 0x50000;
 const OUTPUT_BASE: i32 = 0x1400;
 const HEADER_BYTES: i32 = 5;
 const SILENCE: u8 = 0x80;
-const PAUSE_LEVEL: u8 = 0x7f;
 const PAUSE_LENGTH: usize = 0x800;
+const FADE_SAMPLES: usize = 32;
 const FULL_PERCENT: usize = 100;
 const MIN_PERIOD_GAP: i32 = 0x1e;
 const TICKS: i32 = 0x60;
@@ -219,16 +219,15 @@ impl UnitSynthesizer {
         wrap16(out)
     }
 
-    fn periods(t: &UnitTables, u: Unit) -> Vec<i16> {
-        let bytes = t.sample_bytes(u);
-        let count = index(u.size >> 1);
-        let mut marks = vec![0; index(bytes / 2).max(count) + 8];
+    fn periods(t: &UnitTables, u: Unit) -> (Vec<i16>, i32) {
+        // The size in the index can be odd. Pitch marks are stored as complete words.
+        let count = t.sample_bytes(u).max(0) / 2;
+        let mut marks = vec![0; index(count) + 8];
         let start = index(u.offset);
-        for (i, m) in marks.iter_mut().enumerate().take(index(bytes / 2)) {
+        for (i, m) in marks.iter_mut().enumerate().take(index(count)) {
             *m = le16(&t.samples, start + 2 * i).cast_signed();
         }
-        marks[count] = 0;
-        marks
+        (marks, (count - 1).max(0))
     }
 
     #[expect(clippy::many_single_char_names)]
@@ -250,8 +249,7 @@ impl UnitSynthesizer {
             self.copy_words(OUTPUT_BASE, HEADER_BYTES, n);
             return n;
         };
-        let mut marks = Self::periods(t, marks_unit);
-        let mut used = ((marks_unit.size >> 1) - 1).max(0);
+        let (mut marks, mut used) = Self::periods(t, marks_unit);
         let mut k = 0;
         while used > k {
             if wrap16(i32::from(marks[index(k + 1)]) - i32::from(marks[index(k)])) >= MIN_PERIOD_GAP {
@@ -298,18 +296,33 @@ impl UnitSynthesizer {
     }
 
     pub(super) fn render(&mut self, t: &UnitTables, phrase: &[Record], pauses: i32, sink: &mut dyn FnMut(&[u8]) -> bool) -> bool {
-        for r in phrase {
+        for (i, r) in phrase.iter().enumerate() {
             let n = self.synthesize(t, r);
             if n < 1 {
                 return false;
             }
             let n = n.min(WORK_SIZE - OUTPUT_BASE);
             self.despike(n);
-            if !sink(&self.work[index(OUTPUT_BASE)..index(OUTPUT_BASE + n)]) {
+            let pcm = &self.work[index(OUTPUT_BASE)..index(OUTPUT_BASE + n)];
+            let mut edge;
+            let output = if i == 0 || i + 1 == phrase.len() {
+                edge = pcm.to_vec();
+                let fade = edge.len().min(FADE_SAMPLES);
+                if i == 0 {
+                    fade_from_silence(edge.iter_mut().take(fade), fade);
+                }
+                if i + 1 == phrase.len() {
+                    fade_from_silence(edge.iter_mut().rev().take(fade), fade);
+                }
+                &edge
+            } else {
+                pcm
+            };
+            if !sink(output) {
                 return false;
             }
         }
-        let pause = vec![PAUSE_LEVEL; PAUSE_LENGTH * usize::try_from(pauses).unwrap_or(0) / FULL_PERCENT];
+        let pause = vec![SILENCE; PAUSE_LENGTH * usize::try_from(pauses).unwrap_or(0) / FULL_PERCENT];
         if !pause.is_empty() {
             sink(&pause);
         }
@@ -317,9 +330,16 @@ impl UnitSynthesizer {
     }
 }
 
+fn fade_from_silence<'a>(samples: impl Iterator<Item = &'a mut u8>, length: usize) {
+    for (i, sample) in samples.enumerate() {
+        let value = (usize::from(*sample) * i + usize::from(SILENCE) * (length - i)) / length;
+        *sample = u8::try_from(value).unwrap_or(SILENCE);
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Record, name_key};
+    use super::{Record, SILENCE, fade_from_silence, name_key};
 
     #[test]
     fn unit_names_are_read_as_numbers() {
@@ -328,5 +348,12 @@ mod tests {
         assert_eq!(name_key(b"x"), 0);
         let r = Record::parse(b"8911\0\0\0\x10\0\x0c\0\xff\xff");
         assert_eq!((r.name.as_slice(), r.duration, r.pitch_start, r.pitch_end), (&b"8911"[..], 16, 12, -1));
+    }
+
+    #[test]
+    fn fade_connects_speech_to_silence_at_the_edge() {
+        let mut pcm = [228; 6];
+        fade_from_silence(pcm.iter_mut().take(4), 4);
+        assert_eq!(pcm, [SILENCE, 153, 178, 203, 228, 228]);
     }
 }

@@ -26,6 +26,7 @@ impl<'a> ByteReader<'a> {
         Ok(*head)
     }
 
+    #[cfg(feature = "builtin")]
     pub(crate) fn u8(&mut self) -> Result<u8, DataError> {
         self.array().map(|[b]: [u8; 1]| b)
     }

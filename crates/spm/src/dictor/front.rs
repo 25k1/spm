@@ -3,30 +3,23 @@ use std::ops::Range;
 use super::records::{RecordBuilder, RecordTables};
 use super::text_front::{Piece, TextFront};
 use super::units::{RECORD_SIZE, Record, UnitTables};
-use crate::bytes::ByteReader;
 use crate::error::DataError;
 use crate::pack::ResourcePack;
 use crate::synthesis::Preset;
-use crate::synthesis::records::{VOICE_RECORDS, VoiceRecord};
 
 #[derive(Debug, Clone)]
 pub(crate) struct Resources {
-    pub(super) preset: Preset,
     workspace: Box<[u8]>,
     pub(super) units: UnitTables,
     records: RecordTables,
 }
 
-const PRESET_VOICE: usize = 6;
-
-fn preset(pack: &ResourcePack) -> Result<Preset, DataError> {
-    let record = VoiceRecord::read_all(&mut ByteReader::new(pack.bytes(VOICE_RECORDS)?))?[PRESET_VOICE];
-    Ok(Preset { speed: i32::from(record.speed), timbre: i32::from(record.timbre), melody: None })
-}
+// The original Max Reader supplies timbre 1 and uses Spmdi.dll's default speed.
+pub(super) const PRESET: Preset = Preset { speed: 5, timbre: 1, melody: None };
 
 impl Resources {
     pub(crate) fn new(pack: &ResourcePack) -> Result<Self, DataError> {
-        Ok(Self { preset: preset(pack)?, workspace: pack.bytes("dictor.data")?.into(), units: UnitTables::load(pack)?, records: RecordTables::load(pack)? })
+        Ok(Self { workspace: pack.bytes("dictor.data")?.into(), units: UnitTables::load(pack)?, records: RecordTables::load(pack)? })
     }
 }
 

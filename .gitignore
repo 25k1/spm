@@ -12,6 +12,7 @@ __pycache__/
 .claude/settings.local.json
 
 /target/
+/dictor/
 
 /android/.gradle/
 /android/.kotlin/

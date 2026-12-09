@@ -61,10 +61,8 @@ fn maturin(windows: bool) -> Command {
     } else {
         Command::new(program)
     };
-    command.args(["build", "--release", "--manifest-path", "crates/spm-py/Cargo.toml"]).current_dir(root());
-    if dictor() {
-        command.args(["--features", "dictor"]);
-    }
+    let features = if dictor() { "embedded-pack,dictor" } else { "embedded-pack" };
+    command.args(["build", "--release", "--manifest-path", "crates/spm-py/Cargo.toml", "--features", features]).current_dir(root());
     command.arg("--out");
     without_build_paths(&mut command, windows);
     command

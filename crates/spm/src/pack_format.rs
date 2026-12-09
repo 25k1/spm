@@ -65,5 +65,3 @@ pub(crate) fn index(data: &[u8]) -> Result<Vec<Entry>, &'static str> {
         })
         .collect()
 }
-
-pub(crate) const VOICE_RECORDS: &str = "builtin.voices";

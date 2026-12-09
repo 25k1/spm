@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use spm::{Item, Pace, Settings, Utterance};
+use spm::{Item, Pace, Settings, Utterance, Voice};
 
 const SENTENCE_ENDS: [char; 4] = ['.', '!', '?', '…'];
 const RATE_LIMIT: i32 = 10;
@@ -92,9 +92,10 @@ pub fn sentences(fragments: &[Fragment]) -> Vec<Sentence> {
     found
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Prosody {
     pub site_rate: i32,
+    pub preset_timbre: i32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -135,6 +136,11 @@ fn tune(base: Option<i32>, pitch: i32) -> Option<i32> {
     Some((base.unwrap_or(NEUTRAL_TUNE) + pitch.clamp(-RATE_LIMIT, RATE_LIMIT) * TUNE_STEP).clamp(0, TOP_TUNE))
 }
 
+fn dictor_timbre(base: Option<i32>, preset: i32, pitch: i32) -> Option<i32> {
+    let steps = (pitch / 2).clamp(0, 9);
+    if steps == 0 { base } else { Some((base.unwrap_or(preset) + steps).min(9)) }
+}
+
 fn volume(base: i32, volume: u32) -> i32 {
     base * i32::try_from(volume.min(FULL_VOLUME)).unwrap_or(0) / 100
 }
@@ -142,17 +148,23 @@ fn volume(base: i32, volume: u32) -> i32 {
 #[must_use]
 pub fn plan(fragments: &[Fragment], from: Position, base: &Settings, prosody: Prosody, pace: &dyn Fn(&Settings, f64) -> Pace) -> Plan {
     let mut plan = Plan::default();
-    let mut current = (base.rate, base.tempo, base.tune, base.volume);
+    let mut current = (base.rate, base.tempo, base.tune, base.timbre, base.volume);
     for (index, f) in fragments.iter().enumerate().skip(from.fragment) {
         let start = if index == from.fragment { from.offset.min(f.text.len()) } else { 0 };
         let text = f.text.get(start..).unwrap_or_default();
         if f.spoken() || matches!(f.action, Action::Silence(_)) {
             let Pace { rate, tempo } = pace(base, factor(prosody.site_rate + f.rate));
-            let wanted = (rate, tempo, tune(base.tune, f.pitch), volume(base.volume, f.volume));
+            let (tune, timbre) = if base.voice == Voice::Dictor {
+                (base.tune, dictor_timbre(base.timbre, prosody.preset_timbre, f.pitch))
+            } else {
+                (tune(base.tune, f.pitch), base.timbre)
+            };
+            let wanted = (rate, tempo, tune, timbre, volume(base.volume, f.volume));
             plan.change("rate", wanted.0, current.0);
             plan.change("tempo", Some(wanted.1), Some(current.1));
             plan.change("tune", wanted.2, current.2);
-            plan.change("volume", Some(wanted.3), Some(current.3));
+            plan.change("timbre", wanted.3, current.3);
+            plan.change("volume", Some(wanted.4), Some(current.4));
             current = wanted;
         }
         let source = Some(Source { fragment: index, start });
@@ -172,7 +184,7 @@ pub fn plan(fragments: &[Fragment], from: Position, base: &Settings, prosody: Pr
 
 #[cfg(test)]
 mod tests {
-    use spm::{Item, Pace, Settings, Utterance};
+    use spm::{Item, Pace, Settings, Utterance, Voice};
 
     use super::{Action, Fragment, Position, Prosody, factor, plan, sentences};
 
@@ -186,7 +198,7 @@ mod tests {
 
     #[test]
     fn plain_text_becomes_1_text_item_with_nothing_changed() {
-        let p = plan(&[Fragment::speak("Привет, мир.")], Position::default(), &Settings::default(), Prosody { site_rate: 0 }, &same);
+        let p = plan(&[Fragment::speak("Привет, мир.")], Position::default(), &Settings::default(), Prosody::default(), &same);
         assert_eq!(p.utterance, Utterance::from_text("Привет, мир."));
         assert_eq!(p.sources.len(), 1);
     }
@@ -201,7 +213,7 @@ mod tests {
             fragment(Action::Spell, "NVDA", 14),
             fragment(Action::Other, "x", 20),
         ];
-        let p = plan(&fragments, Position::default(), &Settings::default(), Prosody { site_rate: 0 }, &same);
+        let p = plan(&fragments, Position::default(), &Settings::default(), Prosody::default(), &same);
         let change = |setting: &str, value: Option<i32>| Item::Change { setting: setting.to_owned(), value };
         let expected = vec![
             Item::Text("Раз".to_owned()),
@@ -222,8 +234,20 @@ mod tests {
         assert_eq!(p.bookmarks, ["7"]);
         assert!(p.utterance.check(&Settings::default()).is_ok());
         let base = Settings { tune: Some(70), volume: 80, ..Settings::default() };
-        let p = plan(&fragments[2..3], Position::default(), &base, Prosody { site_rate: 0 }, &same);
+        let p = plan(&fragments[2..3], Position::default(), &base, Prosody::default(), &same);
         assert_eq!(p.utterance.items()[2..4], [change("tune", Some(80)), change("volume", Some(40))]);
+    }
+
+    #[test]
+    fn dictor_pitch_uses_timbre_steps_and_restores_the_original_setting() {
+        let fragments = [-10, 0, 1, 2, 3, 10, 0].map(|pitch| Fragment { pitch, ..Fragment::speak("Раз.") });
+        let prosody = Prosody { preset_timbre: 1, ..Prosody::default() };
+        for (timbre, expected) in [(None, [Some(2), Some(6), None]), (Some(7), [Some(8), Some(9), Some(7)])] {
+            let base = Settings { voice: Voice::Dictor, tune: Some(60), timbre, ..Settings::default() };
+            let p = plan(&fragments, Position::default(), &base, prosody, &same);
+            let changes: Vec<_> = p.utterance.items().iter().filter(|item| matches!(item, Item::Change { .. })).cloned().collect();
+            assert_eq!(changes, expected.map(|value| Item::Change { setting: "timbre".to_owned(), value }));
+        }
     }
 
     #[test]
@@ -232,10 +256,10 @@ mod tests {
         let found = sentences(&fragments);
         let texts: Vec<&str> = found.iter().map(|s| &fragments[s.start.fragment].text[s.start.offset..s.end]).collect();
         assert_eq!(texts, ["Раз два.", "Три!", "четыре?", "пять"]);
-        let p = plan(&fragments, found[1].start, &Settings::default(), Prosody { site_rate: 0 }, &same);
+        let p = plan(&fragments, found[1].start, &Settings::default(), Prosody::default(), &same);
         assert_eq!(p.utterance.items(), [Item::Text("Три! ".to_owned()), Item::Mark("0".to_owned()), Item::Text("… четыре? пять".to_owned())]);
         assert_eq!(p.sources[0].unwrap().start, found[1].start.offset);
-        let p = plan(&fragments, found[2].start, &Settings::default(), Prosody { site_rate: 0 }, &same);
+        let p = plan(&fragments, found[2].start, &Settings::default(), Prosody::default(), &same);
         assert_eq!(p.utterance.items(), [Item::Text("четыре? пять".to_owned())]);
     }
 
