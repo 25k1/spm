@@ -67,7 +67,7 @@ fn with_voices<'a>(args: &[&'a str]) -> Vec<&'a str> {
     let mut all = args.to_vec();
     if dictor() && args.iter().any(|a| matches!(*a, "build" | "test" | "clippy")) {
         let end = args.iter().position(|a| *a == "--").unwrap_or(args.len());
-        all.splice(end..end, ["--features", "dictor"]);
+        all.splice(end..end, ["--features", "spm/dictor"]);
     }
     all
 }

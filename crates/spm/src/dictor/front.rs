@@ -14,7 +14,6 @@ pub(crate) struct Resources {
     records: RecordTables,
 }
 
-// The original Max Reader supplies timbre 1 and uses Spmdi.dll's default speed.
 pub(super) const PRESET: Preset = Preset { speed: 5, timbre: 1, melody: None };
 
 impl Resources {

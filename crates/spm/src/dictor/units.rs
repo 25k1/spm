@@ -220,7 +220,6 @@ impl UnitSynthesizer {
     }
 
     fn periods(t: &UnitTables, u: Unit) -> (Vec<i16>, i32) {
-        // The size in the index can be odd. Pitch marks are stored as complete words.
         let count = t.sample_bytes(u).max(0) / 2;
         let mut marks = vec![0; index(count) + 8];
         let start = index(u.offset);

@@ -14,7 +14,6 @@ use crate::text::numbers::spell_numbers;
 use crate::text::words::word_starts;
 use crate::voice::Voice;
 
-// The original Max Reader plays Dictor's 8-bit PCM at this rate.
 const NATIVE_SAMPLE_RATE: i32 = 11_025;
 const PUSH_THRESHOLD: usize = 2048;
 const LONGEST_TEXT: usize = 0xfe00;
