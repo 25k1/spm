@@ -1,4 +1,4 @@
-use crate::pack_format::{FORMAT_VERSION, MAGIC, VOICE_RECORDS, crc32};
+use crate::pack_format::{FORMAT_VERSION, MAGIC, crc32};
 
 const ALIGNMENT: usize = 16;
 
@@ -35,7 +35,7 @@ pub(crate) fn write(sections: &[(&str, &[u8])]) -> Vec<u8> {
 pub(crate) fn needed(name: &str, builtin: bool, dictor: bool) -> bool {
     let family = name.split('.').next().unwrap_or_default();
     match family {
-        "builtin" => builtin || (dictor && name == VOICE_RECORDS),
+        "builtin" => builtin,
         "dictor" => dictor,
         _ => true,
     }

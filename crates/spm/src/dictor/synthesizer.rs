@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use super::front::{FrontEnd, Resources};
+use super::front::{FrontEnd, PRESET, Resources};
 use super::units::UnitSynthesizer;
 use crate::audio::output::Output;
 use crate::audio::pcm::widen;
@@ -14,13 +14,13 @@ use crate::text::numbers::spell_numbers;
 use crate::text::words::word_starts;
 use crate::voice::Voice;
 
-const BASE_STEP: i32 = 0x28af;
+const NATIVE_SAMPLE_RATE: i32 = 11_025;
 const PUSH_THRESHOLD: usize = 2048;
 const LONGEST_TEXT: usize = 0xfe00;
 const MEASURED_STEP_TEMPOS: StepTempos = [1.0, 1.047, 1.102, 1.176, 1.269, 1.375, 1.508, 1.67, 1.882, 2.132, 2.477, 2.911, 3.55, 4.267, 4.823];
 
 fn step_for(t: Option<i32>) -> i32 {
-    BASE_STEP + t.map_or(NEUTRAL_TUNE, tune) - NEUTRAL_TUNE
+    NATIVE_SAMPLE_RATE + t.map_or(NEUTRAL_TUNE, tune) - NEUTRAL_TUNE
 }
 
 pub(crate) fn to_dictor_notation(cp1251: &[u8]) -> Vec<u8> {
@@ -73,7 +73,7 @@ impl Synthesizer for DictorSynthesizer {
     }
 
     fn preset(&self, _voice: Voice) -> Preset {
-        self.resources.preset
+        PRESET
     }
 
     fn speak(&mut self, chunk: &[u8], settings: &Settings, out: &mut Output<'_>) {
@@ -81,8 +81,8 @@ impl Synthesizer for DictorSynthesizer {
         notation.truncate(LONGEST_TEXT);
         let mut resampler = TwoTapResampler::new(step_for(settings.tune));
         let mut pending = Vec::new();
-        let timbre = settings.timbre.map_or(self.resources.preset.timbre, level);
-        let speed = settings.speed.map_or(self.resources.preset.speed, speed);
+        let timbre = settings.timbre.map_or(PRESET.timbre, level);
+        let speed = settings.speed.map_or(PRESET.speed, speed);
         let Self { resources, units, front, .. } = self;
         let resources: &Resources = resources;
         let starts = if out.tracks_words() { word_starts(&notation) } else { Vec::new() };
@@ -105,7 +105,7 @@ impl Synthesizer for DictorSynthesizer {
                 if pending.len() >= PUSH_THRESHOLD {
                     out.push(&pending);
                     pending.clear();
-                    out.flush();
+                    out.flush_audio();
                 }
                 true
             });
@@ -130,7 +130,7 @@ impl Synthesizer for DictorSynthesizer {
 
 #[cfg(test)]
 mod tests {
-    use super::to_dictor_notation;
+    use super::{step_for, to_dictor_notation};
     use crate::cp;
 
     #[test]
@@ -138,5 +138,11 @@ mod tests {
         assert_eq!(to_dictor_notation(cp!("мо'локо' 'x  ")), cp!("мо+локо+  x.").to_vec());
         assert_eq!(to_dictor_notation(b"ok?"), b"ok?".to_vec());
         assert_eq!(to_dictor_notation(b"  "), Vec::<u8>::new());
+    }
+
+    #[test]
+    fn neutral_pitch_uses_the_max_reader_playback_rate() {
+        assert_eq!(step_for(None), 11_025);
+        assert_eq!(step_for(Some(50)), 11_025);
     }
 }

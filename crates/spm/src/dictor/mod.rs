@@ -27,7 +27,7 @@ fn index(v: i32) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::front::{FrontEnd, Resources};
+    use super::front::{FrontEnd, PRESET, Resources};
     use super::synthesizer::to_dictor_notation;
     use spm_testing::{root, sha256_bytes_hex};
 
@@ -36,9 +36,8 @@ mod tests {
     use crate::text::cp1251::from_utf8;
 
     #[test]
-    fn dictor_has_the_preset_of_the_original() {
-        let resources = Resources::new(shared_pack()).unwrap();
-        assert_eq!(resources.preset, Preset { speed: 5, timbre: 6, melody: None });
+    fn dictor_has_the_preset_of_max_reader() {
+        assert_eq!(PRESET, Preset { speed: 5, timbre: 1, melody: None });
     }
 
     #[test]

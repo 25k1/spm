@@ -258,6 +258,23 @@ fn speaking_through_sapi() {
     let (high, _) = length("<pitch middle=\"5\">Раз два.</pitch>");
     let (low, _) = length("<pitch middle=\"-5\">Раз два.</pitch>");
     assert_ne!(high, low);
+    if spm::Voice::Dictor.is_built() {
+        let dictor = token(&voices, "dictor");
+        let audio_at = |pitch| {
+            let speech = Speech::new(&dictor);
+            let text = format!("<pitch middle=\"{pitch}\">Говорит диктор.</pitch>");
+            speech.say(&text, SPF_IS_XML.0.cast_unsigned());
+            speech.audio()
+        };
+        let neutral = audio_at(0);
+        let first = audio_at(2);
+        assert_ne!(neutral, [] as [i16; 0]);
+        assert_eq!(audio_at(-6), neutral);
+        assert_eq!(audio_at(1), neutral);
+        assert_ne!(first, neutral);
+        assert_eq!(audio_at(3), first);
+        assert_ne!(audio_at(8), first);
+    }
     let spelled = "Читаю <spell>NVDA</spell> вслух.";
     let (_, heard) = length(spelled);
     assert_eq!(words(&heard), ["Читаю", "NVDA", "вслух"]);

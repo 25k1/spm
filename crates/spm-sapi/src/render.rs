@@ -165,7 +165,8 @@ pub fn speak(engine: &mut Engine, fragments: &[Fragment], settings: &Settings, s
     let mut volume = site.volume();
     let mut current = None;
     loop {
-        let plan = plan(fragments, from, settings, Prosody { site_rate: rate }, &|s, f| engine.pace(s, f));
+        let prosody = Prosody { site_rate: rate, preset_timbre: engine.preset(settings.voice).timbre };
+        let plan = plan(fragments, from, settings, prosody, &|s, f| engine.pace(s, f));
         if plan.utterance.items().is_empty() {
             return Ok(());
         }

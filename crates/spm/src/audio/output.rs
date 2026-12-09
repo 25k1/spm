@@ -364,6 +364,10 @@ impl<'a> Output<'a> {
         if !self.stopped() {
             self.drain_stretcher();
         }
+        self.flush_audio();
+    }
+
+    pub(crate) fn flush_audio(&mut self) {
         self.delivery.deliver();
     }
 }
@@ -527,5 +531,24 @@ mod tests {
         });
         assert_eq!(samples.len(), input.len() / 2);
         assert_eq!(position, samples.len() as u64);
+    }
+
+    #[test]
+    fn delivering_audio_does_not_restart_the_stretcher() {
+        let input = sine(197.0, 40_000, 8000.0);
+        let expected = run(None, 100, |out| {
+            out.set_tempo(1.37);
+            out.push(&input);
+            out.finish();
+        });
+        let streamed = run(None, 100, |out| {
+            out.set_tempo(1.37);
+            for samples in input.chunks(2048) {
+                out.push(samples);
+                out.flush_audio();
+            }
+            out.finish();
+        });
+        assert_eq!(streamed, expected);
     }
 }
